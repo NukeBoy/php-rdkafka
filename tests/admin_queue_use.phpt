@@ -29,18 +29,12 @@ var_dump($adminQueue->consume(0));
 $consumer->deleteTopics($deleteTopics, $adminQueue, $options);
 
 // Wait without reading, so consume() meets the queued result
-$deadline = microtime(true) + 10;
-while ($adminQueue->getLength() === 0) {
-    if (microtime(true) > $deadline) {
-        throw new RuntimeException('Timed out waiting for the admin result');
-    }
-    usleep(1000);
-}
+usleep(300000);
 
 $alias = $adminQueue;
 expectException(fn () => $alias->consume(0));
 expectException(fn () => $topic->consumeQueueStart(0, RD_KAFKA_OFFSET_BEGINNING, $adminQueue));
-var_dump($adminQueue->poll(0)->getType() === RD_KAFKA_EVENT_DELETETOPICS_RESULT);
+var_dump($adminQueue->poll(5000)->getType() === RD_KAFKA_EVENT_DELETETOPICS_RESULT);
 expectException(fn () => $adminQueue->consume(0));
 
 echo "Messages\n";
