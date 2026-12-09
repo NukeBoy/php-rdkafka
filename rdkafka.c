@@ -625,7 +625,7 @@ PHP_METHOD(RdKafka, describeTopics)
             efree(topic_names);
             return;
         }
-        if (CHECK_NULL_PATH(Z_STRVAL_P(zitem), Z_STRLEN_P(zitem))) {
+        if (zend_str_has_nul_byte(Z_STR_P(zitem))) {
             zend_argument_value_error(1, "must not contain any null bytes");
             efree(topic_names);
             return;
