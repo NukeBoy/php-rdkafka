@@ -142,6 +142,12 @@ PHP_METHOD(RdKafka_Queue, poll)
         zend_throw_exception(ce_kafka_exception, "RdKafka\\Queue::poll() cannot read messages, use RdKafka\\Queue::consume()", 0);
         return;
     }
+#if ZEND_LONG_MAX > INT_MAX
+    if (timeout_ms < INT_MIN || timeout_ms > INT_MAX) {
+        zend_throw_exception(ce_kafka_exception, "timeout_ms is out of range for 32-bit signed integer", 0);
+        return;
+    }
+#endif
     rkev = rd_kafka_queue_poll(intern->rkqu, (int)timeout_ms);
 
     if (!rkev) {

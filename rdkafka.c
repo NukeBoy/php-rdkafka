@@ -424,6 +424,10 @@ static int rdkafka_admin_resolve_args(zval *this_ptr, zval *zqueue, zval *zoptio
 
 /* Collect C pointers from a PHP array of interned admin DTOs. The intern
  * struct must start with the librdkafka pointer. Returns NULL after throwing. */
+ZEND_STATIC_ASSERT(offsetof(kafka_new_topic_object, new_topic) == 0, "kafka_new_topic_object.new_topic must be first");
+ZEND_STATIC_ASSERT(offsetof(kafka_delete_topic_object, delete_topic) == 0, "kafka_delete_topic_object.delete_topic must be first");
+ZEND_STATIC_ASSERT(offsetof(kafka_new_partitions_object, new_partitions) == 0, "kafka_new_partitions_object.new_partitions must be first");
+
 static void **rdkafka_admin_collect_c_ptrs(zval *zarr, zend_class_entry *ce, size_t std_offset,
     const char *empty_msg, const char *type_msg, const char *uninit_msg, size_t *out_cnt)
 {

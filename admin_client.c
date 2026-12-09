@@ -205,6 +205,18 @@ void kafka_topic_results_to_array(zval *return_value, const rd_kafka_topic_resul
 
 
 
+/* Helper to ensure a zend_long fits in a 32-bit signed int without truncation. */
+static int rdkafka_admin_check_int32_range(zend_long value, const char *name)
+{
+#if ZEND_LONG_MAX > INT32_MAX
+    if (value < INT32_MIN || value > INT32_MAX) {
+        zend_throw_exception_ex(ce_kafka_exception, 0, "%s is out of range for 32-bit signed integer", name);
+        return 0;
+    }
+#endif
+    return 1;
+}
+
 /* {{{ AdminOptions::setRequestTimeout(int $timeout_ms): void */
 ZEND_METHOD(RdKafka_Admin_AdminOptions, setRequestTimeout)
 {
@@ -220,6 +232,10 @@ ZEND_METHOD(RdKafka_Admin_AdminOptions, setRequestTimeout)
     intern = get_admin_options_object(getThis());
     if (!intern->options) {
         zend_throw_exception(ce_kafka_exception, "AdminOptions is not properly initialized", 0);
+        return;
+    }
+
+    if (!rdkafka_admin_check_int32_range(timeout_ms, "timeout_ms")) {
         return;
     }
 
@@ -245,6 +261,10 @@ ZEND_METHOD(RdKafka_Admin_AdminOptions, setOperationTimeout)
     intern = get_admin_options_object(getThis());
     if (!intern->options) {
         zend_throw_exception(ce_kafka_exception, "AdminOptions is not properly initialized", 0);
+        return;
+    }
+
+    if (!rdkafka_admin_check_int32_range(timeout_ms, "timeout_ms")) {
         return;
     }
 
@@ -298,6 +318,10 @@ ZEND_METHOD(RdKafka_Admin_AdminOptions, setBrokerId)
         return;
     }
 
+    if (!rdkafka_admin_check_int32_range(broker_id, "broker_id")) {
+        return;
+    }
+
     err = rd_kafka_AdminOptions_set_broker(intern->options, (int32_t)broker_id, errstr, sizeof(errstr));
     if (err != RD_KAFKA_RESP_ERR_NO_ERROR) {
         zend_throw_exception(ce_kafka_exception, errstr, err);
@@ -340,19 +364,30 @@ ZEND_METHOD(RdKafka_Admin_NewTopic, __construct)
     zend_long num_partitions;
     zend_long replication_factor;
     kafka_new_topic_object *intern;
+    rd_kafka_NewTopic_t *new_topic;
     char errstr[512];
 
     if (zend_parse_parameters(ZEND_NUM_ARGS(), "pll", &topic, &topic_len, &num_partitions, &replication_factor) == FAILURE) {
         return;
     }
 
+    if (!rdkafka_admin_check_int32_range(num_partitions, "num_partitions")
+        || !rdkafka_admin_check_int32_range(replication_factor, "replication_factor")) {
+        return;
+    }
+
     intern = get_new_topic_object(getThis());
 
-    intern->new_topic = rd_kafka_NewTopic_new(topic, (int)num_partitions, (int)replication_factor, errstr, sizeof(errstr));
-    if (!intern->new_topic) {
+    new_topic = rd_kafka_NewTopic_new(topic, (int)num_partitions, (int)replication_factor, errstr, sizeof(errstr));
+    if (!new_topic) {
         zend_throw_exception(ce_kafka_exception, errstr, 0);
         return;
     }
+
+    if (intern->new_topic) {
+        rd_kafka_NewTopic_destroy(intern->new_topic);
+    }
+    intern->new_topic = new_topic;
 }
 /* }}} */
 
@@ -375,6 +410,10 @@ static int32_t *rdkafka_admin_broker_ids_from_array(zval *zbroker_ids, size_t *o
         ZVAL_DEREF(zbid);
         if (Z_TYPE_P(zbid) != IS_LONG) {
             zend_throw_exception(ce_kafka_exception, "All items in broker_ids must be integers", 0);
+            efree(broker_ids);
+            return NULL;
+        }
+        if (!rdkafka_admin_check_int32_range(Z_LVAL_P(zbid), "broker_id")) {
             efree(broker_ids);
             return NULL;
         }
@@ -406,8 +445,10 @@ ZEND_METHOD(RdKafka_Admin_NewTopic, setReplicaAssignment)
         return;
     }
 
-    if (partition < 0) {
-        zend_throw_exception(ce_kafka_exception, "partition must not be negative", 0);
+    if (partition < 0 || !rdkafka_admin_check_int32_range(partition, "partition")) {
+        if (partition < 0) {
+            zend_throw_exception(ce_kafka_exception, "partition must not be negative", 0);
+        }
         return;
     }
 
@@ -456,6 +497,7 @@ ZEND_METHOD(RdKafka_Admin_DeleteTopic, __construct)
     char *topic;
     size_t topic_len;
     kafka_delete_topic_object *intern;
+    rd_kafka_DeleteTopic_t *delete_topic;
 
     if (zend_parse_parameters(ZEND_NUM_ARGS(), "p", &topic, &topic_len) == FAILURE) {
         return;
@@ -463,11 +505,16 @@ ZEND_METHOD(RdKafka_Admin_DeleteTopic, __construct)
 
     intern = get_delete_topic_object(getThis());
 
-    intern->delete_topic = rd_kafka_DeleteTopic_new(topic);
-    if (!intern->delete_topic) {
+    delete_topic = rd_kafka_DeleteTopic_new(topic);
+    if (!delete_topic) {
         zend_throw_exception(ce_kafka_exception, "Failed to create DeleteTopic", 0);
         return;
     }
+
+    if (intern->delete_topic) {
+        rd_kafka_DeleteTopic_destroy(intern->delete_topic);
+    }
+    intern->delete_topic = delete_topic;
 }
 /* }}} */
 
@@ -478,6 +525,7 @@ ZEND_METHOD(RdKafka_Admin_NewPartitions, __construct)
     size_t topic_len;
     zend_long new_total_count;
     kafka_new_partitions_object *intern;
+    rd_kafka_NewPartitions_t *new_partitions;
     char errstr[512];
 
     if (zend_parse_parameters(ZEND_NUM_ARGS(), "pl", &topic, &topic_len, &new_total_count) == FAILURE) {
@@ -491,11 +539,16 @@ ZEND_METHOD(RdKafka_Admin_NewPartitions, __construct)
         return;
     }
 
-    intern->new_partitions = rd_kafka_NewPartitions_new(topic, (size_t)new_total_count, errstr, sizeof(errstr));
-    if (!intern->new_partitions) {
+    new_partitions = rd_kafka_NewPartitions_new(topic, (size_t)new_total_count, errstr, sizeof(errstr));
+    if (!new_partitions) {
         zend_throw_exception(ce_kafka_exception, errstr, 0);
         return;
     }
+
+    if (intern->new_partitions) {
+        rd_kafka_NewPartitions_destroy(intern->new_partitions);
+    }
+    intern->new_partitions = new_partitions;
 }
 /* }}} */
 
@@ -520,8 +573,10 @@ ZEND_METHOD(RdKafka_Admin_NewPartitions, setReplicaAssignment)
         return;
     }
 
-    if (new_partition_index < 0) {
-        zend_throw_exception(ce_kafka_exception, "new_partition_index must not be negative", 0);
+    if (new_partition_index < 0 || !rdkafka_admin_check_int32_range(new_partition_index, "new_partition_index")) {
+        if (new_partition_index < 0) {
+            zend_throw_exception(ce_kafka_exception, "new_partition_index must not be negative", 0);
+        }
         return;
     }
 

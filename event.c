@@ -134,7 +134,8 @@ PHP_METHOD(RdKafka_Event, getName)
         return;
     }
 
-    RETURN_STRING(rd_kafka_event_name(intern->rkev));
+    const char *name = rd_kafka_event_name(intern->rkev);
+    RETURN_STRING(name ? name : "");
 }
 /* }}} */
 
@@ -172,7 +173,11 @@ PHP_METHOD(RdKafka_Event, getErrorString)
         return;
     }
 
-    RETURN_STRING(rd_kafka_event_error_string(intern->rkev));
+    const char *errstr = rd_kafka_event_error_string(intern->rkev);
+    if (!errstr) {
+        RETURN_NULL();
+    }
+    RETURN_STRING(errstr);
 }
 /* }}} */
 
@@ -359,6 +364,11 @@ PHP_METHOD(RdKafka_Event, getDeleteRecordsResult)
 
     result = rd_kafka_event_DeleteRecords_result(intern->rkev);
     result_offsets = rd_kafka_DeleteRecords_result_offsets(result);
+
+    if (!result_offsets) {
+        array_init(return_value);
+        return;
+    }
 
     kafka_topic_partition_list_to_array(return_value, (rd_kafka_topic_partition_list_t *)result_offsets);
 }

@@ -60,6 +60,29 @@ try {
     echo $e->getMessage() . "\n";
 }
 
+try {
+    new RdKafka\Admin\AdminOptions();
+    echo "FAIL: new AdminOptions() did not throw\n";
+} catch (Error $e) {
+    echo get_class($e) . "\n";
+}
+
+// Re-invoking constructor should replace native handle cleanly
+$topic->__construct("test-reinit", 2, 1);
+$delTopic->__construct("test-reinit");
+$newParts->__construct("test-reinit", 4);
+
+if (PHP_INT_SIZE >= 8) {
+    try {
+        $options->setRequestTimeout(1 << 32);
+        echo "FAIL: overflowing timeout did not throw\n";
+    } catch (RdKafka\Exception $e) {
+        echo $e->getMessage() . "\n";
+    }
+} else {
+    echo "timeout_ms is out of range for 32-bit signed integer\n";
+}
+
 echo "OK\n";
 --EXPECT--
 bool(true)
@@ -73,4 +96,6 @@ new_total_count must not be negative
 broker_ids array must not be empty
 All items in broker_ids must be integers
 partition must not be negative
+Error
+timeout_ms is out of range for 32-bit signed integer
 OK

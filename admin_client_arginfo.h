@@ -1,6 +1,9 @@
 /* This is a generated file, edit the .stub.php file instead.
  * Stub hash: 799be83da768986e012250938b7774fcb868a2d8 */
 
+ZEND_BEGIN_ARG_INFO_EX(arginfo_class_RdKafka_Admin_AdminOptions___construct, 0, 0, 0)
+ZEND_END_ARG_INFO()
+
 #if (PHP_VERSION_ID >= 80100)
 ZEND_BEGIN_ARG_WITH_TENTATIVE_RETURN_TYPE_INFO_EX(arginfo_class_RdKafka_Admin_AdminOptions_setRequestTimeout, 0, 1, IS_VOID, 0)
 #else
@@ -100,6 +103,7 @@ ZEND_BEGIN_ARG_INFO_EX(arginfo_class_RdKafka_Admin_TopicResult_getName, 0, 0, 0)
 #endif
 ZEND_END_ARG_INFO()
 
+ZEND_METHOD(RdKafka, __construct);
 ZEND_METHOD(RdKafka_Admin_AdminOptions, setRequestTimeout);
 ZEND_METHOD(RdKafka_Admin_AdminOptions, setOperationTimeout);
 ZEND_METHOD(RdKafka_Admin_AdminOptions, setValidateOnly);
@@ -118,6 +122,11 @@ ZEND_METHOD(RdKafka_Admin_TopicResult, getErrorString);
 ZEND_METHOD(RdKafka_Admin_TopicResult, getName);
 
 static const zend_function_entry class_RdKafka_Admin_AdminOptions_methods[] = {
+#if (PHP_VERSION_ID >= 80400)
+	ZEND_RAW_FENTRY("__construct", zim_RdKafka___construct, arginfo_class_RdKafka_Admin_AdminOptions___construct, ZEND_ACC_PRIVATE, NULL, NULL)
+#else
+	ZEND_RAW_FENTRY("__construct", zim_RdKafka___construct, arginfo_class_RdKafka_Admin_AdminOptions___construct, ZEND_ACC_PRIVATE)
+#endif
 	ZEND_ME(RdKafka_Admin_AdminOptions, setRequestTimeout, arginfo_class_RdKafka_Admin_AdminOptions_setRequestTimeout, ZEND_ACC_PUBLIC)
 	ZEND_ME(RdKafka_Admin_AdminOptions, setOperationTimeout, arginfo_class_RdKafka_Admin_AdminOptions_setOperationTimeout, ZEND_ACC_PUBLIC)
 	ZEND_ME(RdKafka_Admin_AdminOptions, setValidateOnly, arginfo_class_RdKafka_Admin_AdminOptions_setValidateOnly, ZEND_ACC_PUBLIC)

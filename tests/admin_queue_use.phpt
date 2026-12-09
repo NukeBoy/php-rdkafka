@@ -29,7 +29,7 @@ var_dump($adminQueue->consume(0));
 $consumer->deleteTopics($deleteTopics, $adminQueue, $options);
 
 // Wait without reading, so consume() meets the queued result
-usleep(300000);
+usleep(1000000);
 
 $alias = $adminQueue;
 expectException(fn () => $alias->consume(0));

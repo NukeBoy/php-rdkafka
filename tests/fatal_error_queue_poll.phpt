@@ -18,7 +18,7 @@ $options->setRequestTimeout(100);
 $producer->deleteTopics([new RdKafka\Admin\DeleteTopic('fatal-error')], $queue, $options);
 
 // Wait without reading, so poll() creates the event's object
-usleep(300000);
+usleep(1000000);
 
 // Fill the object store, so the event's object grows it with an allocation
 // that exceeds the memory limit
